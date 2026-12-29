@@ -516,6 +516,18 @@ class FilesResyncTest(TmpDirMixin, unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(self.root, "bin", "hello")))
         self.assertEqual({p: read(os.path.join(self.part, p)) for p in before}, before)
 
+    def test_dry_run_report_matches_real_run(self):
+        # a dry run must not report its own pending adds as "gone from tree" nor its pending
+        # deletes as "new in tree"; its report is the one the real run produces
+        m = Mods(files=[FilesMod("add", "vendor/etc/new/hello.txt", os.path.join(self.src, "hello.txt")),
+                        FilesMod("delete", "vendor/bin/hello", optional=True)])
+        dry = apply_mods(self.wd, m, dry_run=True)
+        self.assertFalse([c.format() for c in dry if c.detail.startswith("resync:")])
+        self.assertEqual(sum(1 for c in dry if c.op == "delete"), 1)
+        real = apply_mods(self.wd, m)
+        self.assertEqual([(c.file, c.op) for c in dry], [(c.file, c.op) for c in real])
+        self.assertEqual(apply_mods(self.wd, m, dry_run=True), [])
+
     def test_resync_picks_up_manual_edits(self):
         # content edited in place (as the fstab/props editors do) -> size/sha256 refreshed
         write(os.path.join(self.root, "etc", "cfg.txt"), "k=v\nx=y\n")

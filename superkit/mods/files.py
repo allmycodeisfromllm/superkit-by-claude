@@ -107,8 +107,16 @@ class PartitionTree:
             if "" not in self.entries:
                 raise ValueError("%s: manifest has no root entry" % self.manifest_path)
         self._nlink_dirty: set[str] = set()
+        # dry runs change the in-memory manifest but not the host tree; resync must not
+        # read that difference back as "gone from tree" / "new in tree"
+        self._dry_added: set[str] = set()
+        self._dry_deleted: set[str] = set()
 
     # ------------------------------------------------------------------ helpers
+    def _dry_gone(self, rel: str) -> bool:
+        """True if ``rel`` is, or lies below, a path deleted by a dry run."""
+        return any(rel == d or rel.startswith(d + "/") for d in self._dry_deleted)
+
     def host_path(self, rel: str) -> str:
         return os.path.join(self.root, rel) if rel else self.root
 
@@ -252,6 +260,7 @@ class PartitionTree:
                 ne = self._entry_from_host(cur, os.lstat(hp), hp)
             else:  # dry run: the directory was not created
                 ne = self._inherit(cur, "dir", False, None, None, None, None, None)
+                self._dry_added.add(cur)
             self._set_entry(ne)
             changes.append(Change(self._label(cur), "add", None, _summary(ne), "implicit parent"))
 
@@ -276,6 +285,9 @@ class PartitionTree:
         before = _summary(old) if old is not None else ("host:%s" % fc.type_from_mode(os.lstat(hp).st_mode) if exists else None)
         if not dry_run:
             self._write_host(hp, source, st, kind)
+        else:
+            self._dry_added.add(rel)
+            self._dry_deleted.discard(rel)
         if new is not None:
             # a replaced directory loses the entries of its children
             if old is not None and old.type == "dir" and kind != "dir":
@@ -347,6 +359,10 @@ class PartitionTree:
                 shutil.rmtree(hp)
             else:
                 os.unlink(hp)
+        elif dry_run and exists:
+            self._dry_deleted.add(rel)
+        if dry_run:
+            self._dry_added = {p for p in self._dry_added if p != rel and not p.startswith(rel + "/")}
         victims = sorted(p for p in self.entries if p == rel or p.startswith(rel + "/"))
         for p in victims:
             e = self._del_entry(p)
@@ -377,7 +393,7 @@ class PartitionTree:
         # 1. entries whose host path vanished (or changed type)
         for rel in sorted(self.entries):
             e = self.entries[rel]
-            if rel == "" or e.type in SPECIAL_TYPES:
+            if rel == "" or e.type in SPECIAL_TYPES or rel in self._dry_added:
                 continue
             st = host.get(rel)
             if st is None or fc.type_from_mode(st.st_mode) != e.type:
@@ -385,7 +401,7 @@ class PartitionTree:
                 changes.append(Change(self._label(rel), "delete", _summary(e), None, "resync: gone from tree"))
         # 2. host paths without an entry (parents first)
         for rel in sorted(host, key=lambda p: (p.count("/"), p)):
-            if rel in self.entries:
+            if rel in self.entries or self._dry_gone(rel):
                 continue
             st = host[rel]
             kind = fc.type_from_mode(st.st_mode)
@@ -396,7 +412,7 @@ class PartitionTree:
             changes.append(Change(self._label(rel), "add", None, _summary(e), "resync: new in tree"))
         # 3. modified regular files / symlinks
         for rel, e in self.entries.items():
-            if rel == "" or e.type not in ("reg", "lnk"):
+            if rel == "" or e.type not in ("reg", "lnk") or rel in self._dry_added:
                 continue
             st = host[rel]
             hp = self.host_path(rel)
