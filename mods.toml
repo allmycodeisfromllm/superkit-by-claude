@@ -21,6 +21,122 @@ remove_mount_options = ["inlinecrypt"]
 file = "system/system/build.prop"
 set = { "ro.secure" = "0", "ro.debuggable" = "1", "ro.adb.secure" = "0" }
 
+# ---------------------------------------------------------------- added files
+# NetHunter: firmware for MT7610U USB wifi adapters (kernel has CONFIG_MT76x0U=y).  The driver
+# requests "mediatek/mt7610u.bin"; /lib/firmware does not exist on Android, so the kernel falls
+# back to ueventd, which searches /vendor/firmware/ (firmware_directories in ueventd.rc).
+# The blob is linux-firmware's mediatek/mt7610u.bin (sha256 5a4268e9...1760).  Owner, mode and
+# label match the stock firmware files; the mediatek/ directory is created implicitly and
+# inherits 0755 root:shell vendor_file from vendor/firmware.  Source is relative to the
+# directory `superkit mod` is run from (the project root).
+[[files]]
+action = "add"
+path = "vendor/firmware/mediatek/mt7610u.bin"
+source = "extra/vendor/firmware/mediatek/mt7610u.bin"
+uid = 0
+gid = 0
+mode = "0644"
+selinux = "u:object_r:vendor_file:s0"
+
+# terminfo database for terminal apps (NetHunter terminal, tmux, nano ...), pulled from the
+# running phone on 2026-10-05 (34 entries, 54 KB).  Explicit root:root on the top directory;
+# everything below inherits root:root, 0755 dirs / 0644 files, system_file from system/etc.
+[[files]]
+action = "add"
+path = "system/system/etc/terminfo"
+source = "extra/system/etc/terminfo"
+uid = 0
+gid = 0
+mode = "0755"
+selinux = "u:object_r:system_file:s0"
+
+# NetHunter command links.  The app creates these itself on the running phone (seen there on
+# 2026-12-29, created 2026-10-05); baked in so a reflash does not lose them.  They point into the
+# app's data folder, so they dangle until the NetHunter app is installed and has unpacked its
+# scripts.  root:root 0777 system_file, exactly as on the phone (system/bin itself is 0:2000, so the
+# owner must be explicit).  Not ported from the phone: the *.tmp files under
+# system/priv-app/{SecSettings,TouchWizHome_2017,SamsungInCallUI}/oat, which are leftovers of
+# Android's app optimizer (it writes next to the APK while / is mounted read-write).
+[[files]]
+action = "add"
+path = "system/system/bin/bootkali"
+source = "extra/system/bin/bootkali"
+uid = 0
+gid = 0
+selinux = "u:object_r:system_file:s0"
+
+[[files]]
+action = "add"
+path = "system/system/bin/bootkali_bash"
+source = "extra/system/bin/bootkali_bash"
+uid = 0
+gid = 0
+selinux = "u:object_r:system_file:s0"
+
+[[files]]
+action = "add"
+path = "system/system/bin/bootkali_env"
+source = "extra/system/bin/bootkali_env"
+uid = 0
+gid = 0
+selinux = "u:object_r:system_file:s0"
+
+[[files]]
+action = "add"
+path = "system/system/bin/bootkali_init"
+source = "extra/system/bin/bootkali_init"
+uid = 0
+gid = 0
+selinux = "u:object_r:system_file:s0"
+
+[[files]]
+action = "add"
+path = "system/system/bin/bootkali_log"
+source = "extra/system/bin/bootkali_log"
+uid = 0
+gid = 0
+selinux = "u:object_r:system_file:s0"
+
+[[files]]
+action = "add"
+path = "system/system/bin/bootkali_login"
+source = "extra/system/bin/bootkali_login"
+uid = 0
+gid = 0
+selinux = "u:object_r:system_file:s0"
+
+[[files]]
+action = "add"
+path = "system/system/bin/killkali"
+source = "extra/system/bin/killkali"
+uid = 0
+gid = 0
+selinux = "u:object_r:system_file:s0"
+
+[[files]]
+action = "add"
+path = "system/system/bin/busybox_nh"
+source = "extra/system/bin/busybox_nh"
+uid = 0
+gid = 0
+selinux = "u:object_r:system_file:s0"
+
+[[files]]
+action = "add"
+path = "system/system/bin/curl"
+source = "extra/system/bin/curl"
+uid = 0
+gid = 0
+selinux = "u:object_r:system_file:s0"
+
+[[files]]
+action = "add"
+path = "system/system/bin/iw"
+source = "extra/system/bin/iw"
+uid = 0
+gid = 0
+selinux = "u:object_r:system_file:s0"
+
 # ---------------------------------------------------------------- debloat: product (Google)
 # kept on purpose: GmsCore, Phonesky, TrichromeLibrary (Chrome/WebView), Chrome,
 # AndroidSystemIntelligence, PrivateComputeServices, Messages (Google Messages is the SMS app)
@@ -43,6 +159,14 @@ optional = true
 action = "delete"
 path = "product/app/YouTube"              # 115 MiB
 optional = true
+
+[[files]]
+action = "delete"
+path = "product/app/DuoStub"              # Google Meet placeholder (com.google.android.apps.tachyon)
+optional = true
+
+# product/etc/sysconfig/google_duo.xml stays: despite its name it is the only file that declares
+# the system feature com.samsung.feature.SAMSUNG_EXPERIENCE.
 
 # [[files]]
 # action = "delete"
