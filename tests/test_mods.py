@@ -17,7 +17,7 @@ from superkit.mods import (ModsError, FilesMod, Mods, apply_mods, load_mods, par
 from superkit.mods import fstab, props
 from superkit.mods.files import PartitionTree
 
-ROOT = "/home/bigdihh/Documents/A137F-super"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TMP = os.path.join(ROOT, "work", "tmp", "mods-tests")
 STOCK_FSTAB = os.path.join(ROOT, "work", "stockdump", "vendor", "etc", "fstab.mt6768")
 STOCK_PROP = os.path.join(ROOT, "work", "stockdump", "vendor", "build.prop")

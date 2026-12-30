@@ -17,7 +17,7 @@ from superkit.fsconfig import ManifestEntry
 
 TOOLS = ("make_f2fs", "sload_f2fs", "dump.f2fs")
 HAVE_TOOLS = all(shutil.which(t) for t in TOOLS)
-TMP_BASE = "/home/bigdihh/Documents/A137F-super/work/tmp/tests"
+TMP_BASE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "work", "tmp", "tests")
 
 
 def sample_entries():

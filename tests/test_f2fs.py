@@ -34,7 +34,7 @@ from superkit import fsconfig as fc
 from superkit.f2fs import F2FSImage
 from superkit.fsconfig import ManifestEntry
 
-ROOT = "/home/bigdihh/Documents/A137F-super"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TMP_BASE = os.path.join(ROOT, "work", "tmp", "f2fs-tests")
 STOCK_PARTS = os.path.join(ROOT, "stock", "super")
 STOCK_VENDOR = os.path.join(STOCK_PARTS, "vendor.img")

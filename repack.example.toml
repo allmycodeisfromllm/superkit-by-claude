@@ -4,8 +4,8 @@
 ro = false              # rebuild without the f2fs `ro` feature and without the LP readonly attribute
 slack_percent = 3       # headroom on top of the estimated rw image size
 slack_min = "8M"
-fixed_timestamp = true
-keep_stock_size = true  # rw images keep the stock size; false = shrink to content + overprovision (frees super space)  # sload -T <stock timestamp>; false = per-file mtimes from the unpacked tree
+fixed_timestamp = true  # sload -T <stock timestamp>; false = per-file mtimes from the unpacked tree
+keep_stock_size = true  # rw images keep the stock size; false = shrink to content + overprovision (frees super space)
 
 # The super partition has ~510 MiB of headroom once the AVB hashtrees are gone. Making every
 # partition rw costs ~550 MiB of overprovisioning, so keep the ones you do not edit read-only.

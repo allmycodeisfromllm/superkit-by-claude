@@ -7,7 +7,7 @@
 ro = false              # no f2fs `ro` feature, no LP readonly attribute
 slack_percent = 3       # headroom on top of the estimated rw image size
 slack_min = "8M"
-fixed_timestamp = true  # sload -T <stock timestamp>, reproducible images
+fixed_timestamp = true  # sload -T <stock timestamp>: the same file times in every build
 keep_stock_size = true  # rw images keep the stock size; false = shrink to content + overprovision (frees super space)
 
 # vendor is the partition most likely to receive extra files (modules, firmware, hals):
